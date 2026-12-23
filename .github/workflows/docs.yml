@@ -1,0 +1,72 @@
+# GitHub Pages 文档构建与发布工作流。
+#
+# 版本模型：gh-pages 分支保存已冻结的历史存档，当前工作版本由 VERSION 文件指定。
+# scripts/build-pages.sh 只读回存档 + 叠加当前版本 + 物化为 site/，历史版本从不重建。
+# 本工作流不 push gh-pages；冻结存档由维护者运行 scripts/release-docs.sh 显式完成。
+#
+# 前置设置：仓库 Settings → Pages → Source 选择 GitHub Actions。
+
+name: docs
+
+on:
+  push:
+    branches: [main]        # gh-pages 只是存档分支，不触发构建
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: 构建与校验
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0    # 存档取回与版本分支操作需要完整 refs
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: '.python-version'
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: 组装部署产物
+        env:
+          # GitHub Pages 项目站点地址按实际仓库自动推导，覆盖 mkdocs.yml 的占位默认值
+          DOCS_SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: bash scripts/build-pages.sh
+
+      - name: 上传站点产物
+        # 仅 main 的 push/手动触发上传；PR 只构建与校验，不产生 Pages 产物
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    name: 发布 GitHub Pages
+    # 仅 main 上的 push 或手动触发发布；PR 只构建与校验
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - id: deployment
+        uses: actions/deploy-pages@v4

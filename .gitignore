@@ -1,0 +1,8 @@
+.venv/
+site/
+artifacts/
+__pycache__/
+*.pyc
+.DS_Store
+.cache/
+.pi-subagents/

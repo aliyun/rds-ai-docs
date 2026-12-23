@@ -1,0 +1,47 @@
+/* 字体与排版微调。
+ *
+ * 主题本身用 theme.variant: modern（Zensical 现代变体），这里只补两件主题不管的事：
+ *   1. 字体栈：mkdocs.yml 里 font: false 断开了 Google Fonts（零第三方请求），
+ *      改用系统字体，中文渲染比 Roboto 回退更好，且零外部请求。
+ *   2. 少量可读性打磨：表格、代码块、正文行宽。
+ */
+
+:root {
+  --md-text-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC",
+    "Helvetica Neue", Arial, sans-serif;
+  --md-code-font: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", "PingFang SC", monospace;
+}
+
+/* 中文正文行距略放宽，长段落更好读 */
+.md-typeset {
+  line-height: 1.75;
+}
+
+/* 表格：手册里表格很多，加上边框与斑马纹更易扫读 */
+.md-typeset table:not([class]) {
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.2rem;
+  overflow: hidden;
+}
+
+.md-typeset table:not([class]) th {
+  background-color: var(--md-default-fg-color--lightest);
+  font-weight: 600;
+}
+
+.md-typeset table:not([class]) tbody tr:nth-child(even) {
+  background-color: var(--md-default-fg-color--lightest);
+}
+
+/* 截图：手册里 45 张 webp，给个圆角与细边框，避免和正文糊在一起 */
+.md-typeset img {
+  border-radius: 0.3rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+}
+
+/* 侧边栏分组标题稍微加重，树状层级更清楚 */
+.md-nav__item--nested > .md-nav__link {
+  font-weight: 600;
+}

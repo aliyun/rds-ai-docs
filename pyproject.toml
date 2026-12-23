@@ -1,0 +1,22 @@
+[project]
+name = "rds-ai-docs"
+version = "0.0.0" # 构建工程元信息；文档发布版本以 VERSION 为准
+description = "RDS AI 平台文档构建工程"
+requires-python = ">=3.11"
+dependencies = [
+  "zensical==0.1.4",
+  "mike==2.2.0+zensical.0.1.0",
+  "pyyaml>=6.0.2", # 配置策略检查直接使用
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+mike = { path = "vendor/mike-2.2.0+zensical.0.1.0-py3-none-any.whl" }
+
+# 锁文件包含制品 URL，开发与 CI 必须使用同一可访问的镜像。
+[[tool.uv.index]]
+name = "aliyun"
+url = "https://mirrors.aliyun.com/pypi/simple/"
+default = true

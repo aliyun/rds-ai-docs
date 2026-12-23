@@ -1,0 +1,190 @@
+# RDS AI 平台文档 — Zensical 构建配置
+# 生成器: zensical (MIT)  |  版本化: mike (squidfunk fork, 兼容 Zensical)
+# 切换生成器改 scripts/build.sh，同时评估 deploy.py 的版本化 API 兼容性。
+
+site_name: RDS AI 平台文档
+site_description: 阿里云 RDS AI 平台说明文档与功能手册
+site_author: RDS AI
+copyright: 阿里云 RDS AI
+
+# GitHub Pages 项目站点地址：https://<org>.github.io/<repo>/（带仓库子路径）。
+# 默认值是占位地址：CI 按 github.repository 自动推导并通过 DOCS_SITE_URL 覆盖；
+# 本地构建或绑定自定义域名时同样用 DOCS_SITE_URL 覆盖。
+site_url: !ENV [DOCS_SITE_URL, "https://example.github.io/rds-ai-docs/"]
+
+theme:
+  name: material
+  # modern 是 Zensical 的现代主题变体；默认 classic 是 Material 旧观感。
+  variant: modern
+  language: zh          # 搜索语言由此推导；中文分词由浏览器 Intl.Segmenter 承担
+  # 不加载 Google Fonts：零第三方字体请求，改用 extra_css 里的系统字体栈（中文渲染更好）
+  font: false
+  icon:
+    logo: lucide/database-zap
+    repo: lucide/git-branch
+  features:
+    # 树状可折叠导航：故意不启用 navigation.sections
+    # （它会把顶层分组拍平成不可折叠的标题）。嵌套项会渲染成 md-nav__toggle 复选框。
+    # 想让所有分组默认展开，再加 navigation.expand。
+    - navigation.indexes      # 分组首页作为该节索引
+    - navigation.path         # 面包屑
+    - navigation.top          # 回到顶部
+    - navigation.footer       # 上一页/下一页
+    - navigation.tracking     # 滚动时同步锚点到地址栏
+    - toc.follow
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+    # 故意不启用 navigation.instant：它使站内导航走客户端路由。
+    # 保持纯 MPA：静态托管兼容性最好，将来若启用路径级访问控制也不会被绕过。
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: cyan
+      toggle:
+        icon: lucide/moon
+        name: 切换到深色模式
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: cyan
+      toggle:
+        icon: lucide/sun
+        name: 切换到浅色模式
+
+extra_css:
+  - stylesheets/extra.css
+
+markdown_extensions:
+  - tables
+  - admonition
+  - attr_list
+  - md_in_html
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - toc:
+      # 必须保留 Unicode slug，否则 docs 里的中文锚点（如 #自动建模）会失效
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+      permalink: true
+
+plugins:
+  - search
+  # 章节搬家后保住旧链接（toolkit/ → skills-tools/toolkit/）
+  - redirects:
+      redirect_maps:
+        toolkit/index.md: skills-tools/toolkit/index.md
+  - mike:
+      # 告诉搜索引擎以 latest 为权威版本，存档版本不被当作权威结果
+      canonical_version: latest
+      # 静态托管从 CI 产物发布，symlink 在打包/服务时不可靠，改用实体拷贝
+      alias_type: copy
+
+extra:
+  version:
+    provider: mike      # 启用版本选择器（前端读 versions.json）
+    default: latest
+    alias: true         # 版本选择器中在版本号旁显示 latest 别名
+
+nav:
+  - 首页: index.md
+
+  - RDS Supabase:
+      - supabase/index.md
+      - 产品介绍与项目管理: supabase/01-project-guide.md
+      - 数据库（Database）: supabase/02-database.md
+      - 认证（Authentication）: supabase/03-authentication.md
+      - 存储（Storage）: supabase/04-storage.md
+      - 实时消息（Realtime）: supabase/05-realtime.md
+      - Supabase 迁移工具: supabase/06-migration-tool.md
+      - RDS Supabase Pool Console: supabase/07-pool-console.md
+
+  - Knowledge Graph:
+      - knowledge-graph/index.md
+      - 产品简介:
+          - 什么是 Knowledge Graph: knowledge-graph/01-product-overview.md
+          - 基本概念: knowledge-graph/02-concepts.md
+      - 快速入门: knowledge-graph/03-quick-start.md
+      - 用户指南:
+          - 控制台概览: knowledge-graph/04-console.md
+          - 接入数据源: knowledge-graph/05-data-sources.md
+          - 构建业务模型: knowledge-graph/06-ontology.md
+          - 管理知识空间: knowledge-graph/07-knowledge.md
+          - 创建与发布 Agent: knowledge-graph/08-agents.md
+          - 技能与工作流: knowledge-graph/09-skills-workflows.md
+      - 开发参考:
+          - API 与 SDK: knowledge-graph/10-api-sdk.md
+      - 常见问题: knowledge-graph/11-faq.md
+
+  - Agent Runtime:
+      - agent-runtime/index.md
+      - 使用沙箱和边缘函数: agent-runtime/01-sandboxes-and-edge-functions.md
+      - 沙箱 Code Interpreter 场景使用: agent-runtime/02-code-interpreter.md
+      - 沙箱 Computer-Use 场景使用: agent-runtime/03-computer-use.md
+      - 沙箱 Browser-Use 场景使用: agent-runtime/04-browser-use.md
+      - 创建自定义沙箱模板: agent-runtime/05-custom-sandbox-template.md
+
+  - Skills & Tools:
+      - skills-tools/index.md
+      - RDS Agent Toolkit:
+          - skills-tools/toolkit/index.md
+          - 概览: skills-tools/toolkit/01-overview.md
+          - 安装与升级: skills-tools/toolkit/02-installation.md
+          - 凭证与身份: skills-tools/toolkit/03-credentials.md
+          - 快速入门:
+              - skills-tools/toolkit/04-quick-start/index.md
+              - 第一个只读查询: skills-tools/toolkit/04-quick-start/01-first-query.md
+              - 本体建模入门: skills-tools/toolkit/04-quick-start/02-ontology-modeling.md
+          - 技能包指南: skills-tools/toolkit/05-skills.md
+          - CLI 通用约定: skills-tools/toolkit/06-cli-conventions.md
+          - 本地 MCP: skills-tools/toolkit/07-local-mcp.md
+          - 实例管控与阿里云 API: skills-tools/toolkit/08-admin-and-meta.md
+          - Edge Functions: skills-tools/toolkit/09-edge-functions.md
+          - "KG & RAG":
+              - skills-tools/toolkit/10-kg-data-source.md
+              - 本体建模: skills-tools/toolkit/11-kg-modeling.md
+              - 文档 RAG: skills-tools/toolkit/12-document-rag.md
+          - "Agent & Workflow":
+              - skills-tools/toolkit/13-agent.md
+              - 日常评测: skills-tools/toolkit/14-evaluation.md
+              - 工作流与作业调度: skills-tools/toolkit/15-workflow-and-tasks.md
+              - 沙箱: skills-tools/toolkit/16-sandbox.md
+          - 常见问题: skills-tools/toolkit/17-faq.md
+      - RDS Agent MCP (Beta):
+          - skills-tools/agent-mcp/index.md
+          - 概览: skills-tools/agent-mcp/01-overview.md
+          - 连接与验证: skills-tools/agent-mcp/02-connection.md
+          - 工具参考: skills-tools/agent-mcp/03-tools.md
+          - 调用约定: skills-tools/agent-mcp/04-conventions.md
+      - Edge MCP (Beta):
+          - skills-tools/edge-mcp/index.md
+          - 概览: skills-tools/edge-mcp/01-overview.md
+          - 生成与部署: skills-tools/edge-mcp/02-generate-and-deploy.md
+          - 连接与验证: skills-tools/edge-mcp/03-connection.md
+          - 限制与错误: skills-tools/edge-mcp/04-limits-and-errors.md
+
+  - API DOC:
+      - api-doc/index.md
+      - 认证 Auth: api-doc/01-auth.md
+      - 数据库 REST: api-doc/02-rest.md
+      - 实时订阅 Realtime: api-doc/03-realtime.md
+      - 对象存储 Storage: api-doc/04-storage.md
+      - 数据库管理 pg-meta: api-doc/05-pgmeta.md
+      - Knowledge Graph:
+          - api-doc/06-graph.md
+          - 基础能力: api-doc/07-graph-base.md
+          - 数据集管理: api-doc/08-graph-datasets.md
+          - 文档管理: api-doc/09-graph-documents.md
+          - 查询与检索: api-doc/10-graph-query.md
+          - 知识图谱: api-doc/11-graph-graphs.md
+          - Skills 管理: api-doc/12-graph-skills.md
+          - Ontology 本体: api-doc/13-graph-ontology.md
+          - 沙箱代理 Agent: api-doc/14-graph-agent.md
+      - 边缘函数 Edge Function: api-doc/15-edgefunction.md
+      - LLM 代理: api-doc/16-llm.md
+
+  - 适用版本: platform-version.md

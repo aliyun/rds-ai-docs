@@ -1,0 +1,7 @@
+# 定期检查 GitHub Actions 版本更新（对齐参考仓库 aliyun/ai-agent-handbook 的 dependabot 实践）。
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
