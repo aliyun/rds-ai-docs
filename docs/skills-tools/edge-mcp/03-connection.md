@@ -4,16 +4,20 @@ title: 连接与验证
 
 # 连接与验证
 
+本页以默认的「OAuth 2.1 授权」版本为例。「免认证访问」版本的连接方式见[免认证访问](#免认证访问)。
+
 ## 前提条件
 
+以下前提条件针对「OAuth 2.1 授权」版本；「免认证访问」版本只需完成第 1 项。
+
 1. 已按[生成与部署](02-generate-and-deploy.md)完成部署，并记下部署返回的 `public_url`。
-2. 已在当前实例上开启 RDS Supabase Auth 的 OAuth 2.1 Server，见下文[开启 OAuth 2.1 Server](#开启-oauth-21-server)。
+2. 已在当前实例上开启 RDS Supabase Auth 的 OAuth 2.1 Server（supabase 模块的 Auth 设置中手动开启），见下文[开启 OAuth 2.1 Server](#开启-oauth-21-server)。
 3. 使用 MCP 服务的用户在当前实例的 Auth 中有账号。
 4. 客户端支持 MCP Streamable HTTP 与 MCP 的 OAuth 授权流程（通过受保护资源元数据发现授权服务器）。
 
 ### 开启 OAuth 2.1 Server
 
-Edge MCP 使用当前实例的 RDS Supabase Auth 作为 OAuth 授权服务器：MCP 客户端从 Auth 取得 OAuth 访问令牌，再用该令牌连接 MCP 服务。RDS Supabase Auth 支持作为 OAuth 2.1 Server 签发令牌，但**该功能默认关闭，需要您在实例上手动开启**。未开启时，客户端无法完成授权，也就无法连接 Edge MCP。
+Edge MCP 使用当前实例的 RDS Supabase Auth 作为 OAuth 授权服务器：MCP 客户端从 Auth 取得 OAuth 访问令牌，再用该令牌连接 MCP 服务。RDS Supabase Auth 支持作为 OAuth 2.1 Server 签发令牌，但**该功能默认关闭，需要您在实例上手动开启**（Supabase 模块 → Auth 设置）。未开启时，「OAuth 2.1 授权」版本的客户端无法完成授权，也就无法连接 Edge MCP；「免认证访问」版本不受影响。
 
 开启前请注意：
 
@@ -46,14 +50,16 @@ MCP 服务**不校验令牌的受众（`aud`）**。RDS Supabase Auth 签发的 
 | 端点 | 部署返回的 `public_url`，形如 `https://<实例公网地址>/functions/v1/<函数名>` |
 | 传输 | MCP Streamable HTTP，单端点，MCP 请求只接受 `POST`；除元数据地址的 `GET` 和跨域预检 `OPTIONS` 外，其他方法返回 405 |
 | 请求头 | `Content-Type: application/json`；`Accept: application/json, text/event-stream`（两者都需包含） |
-| 鉴权 | 请求头 `Authorization: Bearer <OAuth 访问令牌>`；不接受实例的 API 密钥（如 anon key）或 Knowledge Graph 访问密钥 |
-| 授权发现 | 未授权请求返回 401，响应头 `WWW-Authenticate` 中的 `resource_metadata` 指向 `<端点>/.well-known/oauth-protected-resource`；该地址返回授权服务器 `https://<实例公网地址>/auth/v1` |
+| 鉴权 | 「OAuth 2.1 授权」版本：请求头 `Authorization: Bearer <OAuth 访问令牌>`；不接受实例的 API 密钥（如 anon key）或 Knowledge Graph 访问密钥。「免认证访问」版本：不需要鉴权请求头 |
+| 授权发现 | 「OAuth 2.1 授权」版本：未授权请求返回 401，响应头 `WWW-Authenticate` 中的 `resource_metadata` 指向 `<端点>/.well-known/oauth-protected-resource`；该地址返回授权服务器 `https://<实例公网地址>/auth/v1`。「免认证访问」版本没有授权挑战与该元数据地址 |
 | 响应 | JSON 或 SSE（`text/event-stream`，JSON 位于 `data:` 行） |
 | 能力 | 仅 `tools`；工具列表固定为生成时选中的工具 |
 
 访问令牌须满足的条件见[开启 OAuth 2.1 Server](#开启-oauth-21-server)。
 
 ## 客户端配置
+
+以下针对「OAuth 2.1 授权」版本；「免认证访问」版本的客户端配置见[免认证访问](#免认证访问)。
 
 在客户端中添加一个远程 MCP 服务器：传输类型选 Streamable HTTP，URL 填 `public_url`，**不需要配置请求头**。首次连接时，按客户端提示登录实例 Auth 账号并同意授权，之后由客户端管理访问令牌。
 
@@ -70,7 +76,7 @@ MCP 服务**不校验令牌的受众（`aud`）**。RDS Supabase Auth 签发的 
 }
 ```
 
-各客户端的配置入口可参考 RDS Agent MCP 的[客户端配置](../agent-mcp/02-connection.md#客户端配置)，但不要照搬其中的 `apikey` 请求头：Edge MCP 使用 OAuth 授权。
+各客户端的配置入口可参考 RDS Agent MCP 的[客户端配置](../agent-mcp/02-connection.md#客户端配置)，但不要照搬其中的 `apikey` 请求头：「OAuth 2.1 授权」版本的 Edge MCP 使用 OAuth 授权，「免认证访问」版本无需任何授权。
 
 !!! warning "已选工具对所有授权用户开放"
 
@@ -78,15 +84,34 @@ MCP 服务**不校验令牌的受众（`aud`）**。RDS Supabase Auth 签发的 
 
     需要按用户区分对您 API 的访问时，相关接口必须在文档中声明必需认证，由您的 API 核验 Hook 提供的凭据，或由 Hook 根据调用者身份拒绝无权用户。未声明认证或允许匿名的接口不会调用 Hook，对所有授权用户开放；不应对所有授权用户开放的接口不要选为工具。详见[按用户控制对您 API 的访问](01-overview.md#凭据对照)。
 
+## 免认证访问
+
+入站认证版本为「免认证访问」（`inbound_auth="none"`）时，MCP 服务不做入站用户认证，不依赖 supabase 模块与 OAuth 2.1 Server：
+
+- **客户端配置**：只填 URL（`public_url`），传输类型选 Streamable HTTP，**不需要配置请求头，无需登录或授权**。JSON 示例与上文[客户端配置](#客户端配置)相同。
+- 端点不返回 401 授权挑战，也不提供 `/.well-known/oauth-protected-resource` 元数据地址；不带 `Authorization` 请求头即可直接发送 MCP 请求。
+- 出站认证 Hook 的行为与「OAuth 2.1 授权」版本相同，但请求中没有调用者身份（`identity` 不存在），无法在 Hook 中按用户区分访问。
+
+!!! danger "无用户身份，任何可达者都能调用"
+
+    「免认证访问」没有入站用户认证：任何能访问该端点的人都能调用全部已选工具，**包括写操作**，服务无法区分或拒绝个别调用者。选择该版本时务必：
+
+    - 通过网关、IP 白名单等方式限制端点的可达范围，只向受信客户端开放；
+    - 为您的 API 提供最小权限的出站凭据，缩小端点被滥用时的影响；
+    - 不选择不应向所有可达者开放的接口作为工具。
+
+验证连通性可参考下文[验证连通性](#验证连通性)，但跳过 OAuth 相关步骤：不带 `Authorization` 请求头直接发送 `tools/list` 请求，正常返回即表示服务可用；客户端连接时无需授权。
+
 ## 验证连通性
+
+以下步骤针对「OAuth 2.1 授权」版本；「免认证访问」版本跳过第 2、3 步（没有 401 挑战与元数据地址），第 4 步无需授权，其余相同。
 
 以下步骤中，`<public_url>` 替换为部署返回的端点。
 
-1. （可选，实例管理员）确认部署状态。该请求使用[生成与部署](02-generate-and-deploy.md#前提条件)中的管理接口变量 `BASE_URL` 与 `API_KEY`，只有实例管理员可以执行；其他用户可跳过此步：
+1. （可选）确认部署状态。该请求使用[生成与部署](02-generate-and-deploy.md#前提条件)中的管理接口变量 `BASE_URL` 与 `COOKIE`，需要已登录的控制台会话；不需要时可跳过此步：
 
     ```bash
-    curl -s "$BASE_URL/edge-mcps/<MCP ID>" \
-      -H "apikey: $API_KEY"
+    curl -s -b "$COOKIE" "$BASE_URL/edge-mcps/<MCP ID>"
     ```
 
     预期结果：`deployment.platform_status` 为 `READY`。
@@ -137,6 +162,8 @@ curl -s -X POST "<public_url>" \
 ```
 
 ## 常见连接问题
+
+下表中的 401、403、503 `IDENTITY_UNAVAILABLE` 仅出现在「OAuth 2.1 授权」版本；「免认证访问」版本没有入站鉴权，不会出现这些错误。
 
 | 现象 | 原因与处理 |
 |---|---|
