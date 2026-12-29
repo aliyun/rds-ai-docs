@@ -32,7 +32,7 @@ jobs:
         with:
           fetch-depth: 0    # 存档取回与版本分支操作需要完整 refs
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version-file: '.python-version'
 
