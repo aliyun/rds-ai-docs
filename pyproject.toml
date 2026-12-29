@@ -15,8 +15,4 @@ package = false
 [tool.uv.sources]
 mike = { path = "vendor/mike-2.2.0+zensical.0.1.0-py3-none-any.whl" }
 
-# 锁文件包含制品 URL，开发与 CI 必须使用同一可访问的镜像。
-[[tool.uv.index]]
-name = "aliyun"
-url = "https://mirrors.aliyun.com/pypi/simple/"
-default = true
+# 公开线使用官方 PyPI（uv 默认索引 pypi.org）；锁文件记录其制品 URL，CI 禁止更新锁文件。

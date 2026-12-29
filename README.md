@@ -30,7 +30,7 @@ uv run --locked python scripts/verify.py site
 ```
 
 本仓库是非打包 Python 项目（`tool.uv.package = false`），不发布 Python 包；文档版本仅由 `VERSION` 管理。
-依赖索引使用阿里云公网镜像（`mirrors.aliyun.com`），锁文件记录镜像制品 URL；CI 禁止更新锁文件。
+依赖索引使用官方 PyPI（`pypi.org`，uv 默认索引），锁文件记录其制品 URL；CI 禁止更新锁文件。
 升级依赖时修改 `pyproject.toml`，运行 `uv lock`，再构建、校验并一起提交 `uv.lock`。
 
 正文、图片、导航、主题、依赖或脚本变更提交前运行 `./scripts/check.sh`。
